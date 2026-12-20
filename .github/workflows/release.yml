@@ -1,4 +1,4 @@
-name: Build Windows release
+name: Build and publish Windows release
 
 on:
   push:
@@ -8,12 +8,16 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
       - name: Install build dependencies
@@ -32,7 +36,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $zip = "APKDesk-$env:RELEASE_TAG-Windows-x64.zip"
           Compress-Archive -LiteralPath APKDesk.exe, Install-ContextMenu.ps1, Remove-ContextMenu.ps1, README.md -DestinationPath $zip
-          $notes = "Windows x64 portable application. Includes APK installation on phones and emulators through ADB, with device selection. Python is bundled. Android SDK Build-Tools and Java are required for APK inspection and signature verification; Android SDK Platform-Tools (ADB) is required for device installation. Extract the ZIP to a permanent folder and use the app's Install context menu button to refresh the menu after updating."
+          $notes = "Windows x64 portable application. Includes APK installation on phones and emulators through ADB, with device selection. Installing the APK Desk context menu also assigns its icon to .apk files for the current Windows user without changing the default app used to open them. Python is bundled. Android SDK Build-Tools and Java are required for APK inspection and signature verification; Android SDK Platform-Tools (ADB) is required for device installation. Extract the ZIP to a permanent folder and use the app's Install context menu button after updating."
           $notes | Set-Content -LiteralPath release-notes.txt -Encoding utf8
           gh release create $env:RELEASE_TAG $zip --verify-tag --title "APK Desk $env:RELEASE_TAG" --notes-file release-notes.txt
           if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }
